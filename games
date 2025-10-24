@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Game Portal</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#38bdf8; --muted:#94a3b8; --glass: rgba(255,255,255,0.03);
+      --radius:12px; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071226 0%, #07122c 100%);color:#e6eef6}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#012029;border:none}
+    nav{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:18px;border-radius:var(--radius);box-shadow: 0 6px 20px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.02)}
+    .grid{display:grid;grid-template-columns: 320px 1fr; gap:16px}
+    .game-list{min-width:260px}
+    .game-item{padding:12px;border-radius:10px;background:transparent;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .game-item + .game-item{margin-top:10px}
+    .game-item.active{outline:2px solid rgba(56,189,248,0.12);background:linear-gradient(90deg, rgba(56,189,248,0.03), transparent)}
+    .game-area{min-height:420px;display:flex;flex-direction:column;gap:12px}
+    .meta{color:var(--muted);font-size:13px}
+    /* tic tac toe */
+    .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:360px;max-width:100%}
+    .cell{background:rgba(255,255,255,0.02);aspect-ratio:1 / 1;display:flex;align-items:center;justify-content:center;font-size:44px;border-radius:8px;cursor:pointer}
+    .cell:hover{background:rgba(255,255,255,0.03)}
+    .row{display:flex;gap:6px}
+    .info{display:flex;gap:12px;align-items:center}
+    canvas{background:linear-gradient(180deg,#071226,#07122c);border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    @media(max-width:900px){.grid{grid-template-columns:1fr;}.game-list{order:2}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="" alt="" style="width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#60a5fa,#38bdf8);display:inline-block" />
+      <div>
+        <h1>My Game Portal</h1>
+        <div class="meta">Play lightweight browser games — legal & self-hosted</div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="helpBtn">How to publish</button>
+        <button class="btn primary" id="downloadBtn">Download</button>
+      </div>
+    </header>
+
+    <nav>
+      <div class="meta card" style="padding:10px">Local games only — no unblock instructions.</div>
+    </nav>
+
+    <div class="grid">
+      <aside class="card game-list" id="gameList">
+        <div style="font-weight:600;margin-bottom:8px">Games</div>
+
+        <div class="game-item active" data-game="snake">
+          <div>
+            <div style="font-weight:600">Snake</div>
+            <div class="meta">Classic canvas snake — arrow keys / WASD</div>
+          </div>
+          <div class="meta">JS</div>
+        </div>
+
+        <div class="game-item" data-game="tictactoe">
+          <div>
+            <div style="font-weight:600">Tic-Tac-Toe</div>
+            <div class="meta">Two players on same device</div>
+          </div>
+          <div class="meta">HTML</div>
+        </div>
+
+        <div style="margin-top:14px" class="meta">Want more games? Drop in open-source HTML5 games — they run client-side.</div>
+      </aside>
+
+      <main class="card game-area" id="gameArea">
+        <!-- content loaded by JS -->
+        <div id="snakeScreen">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Snake</div>
+            <div class="info">
+              <div class="meta">Score: <span id="snakeScore">0</span></div>
+              <button class="btn" id="snakeRestart">Restart</button>
+            </div>
+          </div>
+          <canvas id="snakeCanvas" width="640" height="400"></canvas>
+          <div class="meta">Controls: Arrow keys or WASD. Eat apples to grow. Don't hit the walls or yourself.</div>
+        </div>
+
+        <div id="tttScreen" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Tic-Tac-Toe</div>
+            <div class="info">
+              <div class="meta" id="tttTurn">Turn: X</div>
+              <button class="btn" id="tttReset">Reset</button>
+            </div>
+          </div>
+          <div class="ttt" id="tttBoard" style="margin-top:12px"></div>
+          <div class="meta" id="tttResult" style="margin-top:8px"></div>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="meta">
+      Tip: run this file locally or host on GitHub Pages. Do not attempt to bypass network restrictions.
+    </footer>
+  </div>
+
+  <script>
+    /* ---- basic app nav ---- */
+    const gameItems = document.querySelectorAll('.game-item');
+    const snakeScreen = document.getElementById('snakeScreen');
+    const tttScreen = document.getElementById('tttScreen');
+
+    gameItems.forEach(it=>{
+      it.addEventListener('click',()=>{
+        document.querySelector('.game-item.active')?.classList.remove('active');
+        it.classList.add('active');
+        const g = it.dataset.game;
+        if(g === 'snake'){ snakeScreen.style.display = ''; tttScreen.style.display='none'; }
+        if(g === 'tictactoe'){ snakeScreen.style.display = 'none'; tttScreen.style.display=''; }
+      });
+    });
+
+    document.getElementById('helpBtn').addEventListener('click', ()=>{
+      alert('Publish to GitHub Pages: 1) Create a repo, 2) add this index.html, 3) enable Pages from the repo settings. Or just open index.html locally.');
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', ()=>{
+      const blob = new Blob([document.documentElement.outerHTML], {type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'index.html'; document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    /* ---- SNAKE game ---- */
+    (function initSnake(){
+      const canvas = document.getElementById('snakeCanvas');
+      const ctx = canvas.getContext('2d');
+      const tile = 20;
+      const cols = Math.floor(canvas.width / tile);
+      const rows = Math.floor(canvas.height / tile);
+      let snake = [{x:Math.floor(cols/2), y:Math.floor(rows/2)}];
+      let dir = {x:1,y:0};
+      let apple = placeApple();
+      let score = 0;
+      let speed = 110; // ms per tick
+      let running = true;
+      let tickId;
+
+      function placeApple(){
+        while(true){
+          const x = Math.floor(Math.random()*cols);
+          const y = Math.floor(Math.random()*rows);
+          if(!snake.some(s=>s.x===x&&s.y===y)) return {x,y};
+        }
+      }
+
+      function draw(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        // draw apple
+        ctx.fillStyle = '#ff6363';
+        ctx.fillRect(apple.x*tile+2, apple.y*tile+2, tile-4, tile-4);
+
+        // draw snake
+        ctx.fillStyle = '#38bdf8';
+        snake.forEach((s,i)=>{
+          ctx.fillRect(s.x*tile+1, s.y*tile+1, tile-2, tile-2);
+        });
+      }
+
+      function step(){
+        if(!running) return;
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        // wall collision
+        if(head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows || snake.some(s=>s.x===head.x && s.y===head.y)){
+          running=false; document.getElementById('snakeScore').textContent = score + ' (Game Over)';
+          clearInterval(tickId);
+          return;
+        }
+        snake.unshift(head);
+        if(head.x===apple.x && head.y===apple.y){
+          score++; apple = placeApple();
+          document.getElementById('snakeScore').textContent = score;
+        } else {
+          snake.pop();
+        }
+        draw();
+      }
+
+      function setDir(newDir){
+        // prevent reversing
+        if(newDir.x === -dir.x && newDir.y === -dir.y) return;
+        dir = newDir;
+      }
+
+      document.addEventListener('keydown', (e)=>{
+        if(!snakeScreen || snakeScreen.style.display === 'none') return;
+        if(e.key === 'ArrowUp' || e.key === 'w') setDir({x:0,y:-1});
+        if(e.key === 'ArrowDown' || e.key === 's') setDir({x:0,y:1});
+        if(e.key === 'ArrowLeft' || e.key === 'a') setDir({x:-1,y:0});
+        if(e.key === 'ArrowRight' || e.key === 'd') setDir({x:1,y:0});
+      });
+
+      document.getElementById('snakeRestart').addEventListener('click', ()=>{
+        snake = [{x:Math.floor(cols/2), y:Math.floor(rows/2)}];
+        dir = {x:1,y:0};
+        apple = placeApple(); score=0; running=true;
+        document.getElementById('snakeScore').textContent = score;
+        clearInterval(tickId); tickId = setInterval(step, speed);
+      });
+
+      // start
+      document.getElementById('snakeScore').textContent = score;
+      tickId = setInterval(step, speed);
+      draw();
+    })();
+
+    /* ---- TIC TAC TOE ---- */
+    (function initTicTacToe(){
+      const boardEl = document.getElementById('tttBoard');
+      const resultEl = document.getElementById('tttResult');
+      const turnEl = document.getElementById('tttTurn');
+      const resetBtn = document.getElementById('tttReset');
+
+      let board = Array(9).fill(null);
+      let turn = 'X';
+      let finished = false;
+
+      function render(){
+        boardEl.innerHTML = '';
+        board.forEach((cell, idx)=>{
+          const d = document.createElement('div');
+          d.className = 'cell';
+          d.textContent = cell || '';
+          d.addEventListener('click', ()=>onClick(idx));
+          boardEl.appendChild(d);
+        });
+        turnEl.textContent = 'Turn: ' + (finished ? '-' : turn);
+      }
+
+      function onClick(i){
+        if(finished || board[i]) return;
+        board[i] = turn;
+        const winner = checkWinner(board);
+        if(winner){
+          finished = true;
+          resultEl.textContent = (winner === 'T' ? "It's a tie!" : (winner + ' wins!'));
+        } else {
+          turn = turn === 'X' ? 'O' : 'X';
+        }
+        render();
+      }
+
+      function checkWinner(b){
+        const wins = [
+          [0,1,2],[3,4,5],[6,7,8],
+          [0,3,6],[1,4,7],[2,5,8],
+          [0,4,8],[2,4,6]
+        ];
+        for(const [a,b1,c] of wins){
+          if(b[a] && b[a]===b[b1] && b[a]===b[c]) return b[a];
+        }
+        if(b.every(Boolean)) return 'T';
+        return null;
+      }
+
+      resetBtn.addEventListener('click', ()=>{
+        board = Array(9).fill(null); turn = 'X'; finished=false; resultEl.textContent='';
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
